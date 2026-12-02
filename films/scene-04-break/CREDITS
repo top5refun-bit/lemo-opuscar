@@ -1,0 +1,13 @@
+The Unfair Advantages Of Your Birth Order — scene 4 "the subscribe break" · asset sources & licences
+
+Narration   The user's own recording (vo_04_break.mp3, ElevenLabs voice "Liam"), used as supplied, with a 0.8 s tail.
+Music       None.
+Sound FX    Synthesized in code (mix.py + the library's core/audio/sfx.py); glockenspiel, crash, timpani, bassoon and pizzicato bass samples from
+            VS Chamber Orchestra: Community Edition and the Versilian Community Sample Library (Versilian Studios), CC0.
+Fonts       Permanent Marker (Font Diner) — Apache License 2.0 · Luckiest Guy (Astigmatic) — Apache License 2.0 ·
+            Patrick Hand (Patrick Wagesreiter) — SIL Open Font License 1.1. Files from github.com/google/fonts; licences in fonts/.
+Artwork     Every character, prop and background is drawn procedurally in code (engine.js, toon.js, film.js), in the user's
+            Unfair Doodle style. No photos, logos or likenesses of real people or brands; the SUBSCRIBE button is a generic design (no platform logo or brand colour).
+Code        The Unfair Doodle style's demo code (the user's own); techniques adapted from Lemo-Opuscar (MIT): styles/scifi-toon
+            (screen-space outlines), styles/stick-explainer, styles/midcentury-toon; rendering and audio tools from core/.
+Tools       ffmpeg 9 (imageio-ffmpeg build); headless Chromium.
