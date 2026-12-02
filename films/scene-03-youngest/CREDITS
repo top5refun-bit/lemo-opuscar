@@ -1,0 +1,16 @@
+The Unfair Advantages Of Your Birth Order — scene 3 "#3 The Youngest — THE STUNTMAN" · asset sources & licences
+
+Narration   The user's own recording (supplied as dice_1.mp3 = vo_03_youngest.mp3, ElevenLabs voice "Liam"), used as supplied;
+            three silences inserted, the narrator's "Initiating sibling scan" replaced by the robot line, a 1.0 s tail.
+Robot line  "Initiating sibling scan." — Kokoro TTS v1.0 (kokoro-onnx, Apache-2.0), voice am_michael, processed in code
+            (ring modulator, bit-crusher, comb), as in the test cut.
+Music       None.
+Sound FX    Synthesized in code (mix.py + the library's core/audio/sfx.py); glockenspiel, snare roll and crash cymbal samples from
+            VS Chamber Orchestra: Community Edition and the Versilian Community Sample Library (Versilian Studios), CC0.
+Fonts       Permanent Marker (Font Diner) — Apache License 2.0 · Luckiest Guy (Astigmatic) — Apache License 2.0 ·
+            Patrick Hand (Patrick Wagesreiter) — SIL Open Font License 1.1. Files from github.com/google/fonts; licences in fonts/.
+Artwork     Every character, prop and background is drawn procedurally in code (engine.js, toon.js, film.js), in the user's
+            Unfair Doodle style. No photos, logos or likenesses of real people, teams or leagues.
+Code        The Unfair Doodle style's demo code (the user's own); techniques adapted from Lemo-Opuscar (MIT): styles/scifi-toon
+            (screen-space outlines), styles/stick-explainer, styles/midcentury-toon; rendering and audio tools from core/.
+Tools       ffmpeg 9 (imageio-ffmpeg build); headless Chromium.
