@@ -5,21 +5,24 @@
 'use strict';
 const DUR = 63.70;
 const CX = 540, TX = 520;                                  // picture centre; text centre (the text-safe zone is x 80–960)
-const FY = 1330;                                           // feet line of full-body shots (no ground drawn)
-const HX = 230, HY = 1478, HS = 200;                       // the Host's corner: bottom-left (YouTube's buttons sit on the right)
+const FY = 1300;                                           // feet line of full-body shots (no ground drawn): every body stays above the captions (y ≥ 1320)
+const HX = 230, HY = 1472, HS = 205;                       // the Host's corner: bottom-left, x 60–400, y 1100–1480, ~30 % of the width
 const EV = []; const ev = (t, type, o = {}) => EV.push({ t: +t.toFixed(3), type, ...o });
 const CAPS_ON = QS.get('captions') !== '0';
 const HOODL = '#B9B2A5', HOODS = '#CEC7B8', PACKL = '#7E786E', PACKS = '#A39C8F', BLAZER = '#57525E', SUIT = '#A39C8F', BOXC = '#D9CFBD', CARC = '#B9B2A5';
 
+const fitSize = (s, f, size, maxW) => Math.min(size, size * maxW / textW(s, f, size));
+const words = s => s.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+const STOP = new Set(words('a an the of to and for it i do so is its at this that you your their they his what with in on into'));
 function bg(col) { if (!col) paper(); else { g.fillStyle = col; g.fillRect(-400, -400, W + 800, H + 800); } }
-function hostAt(t, o = {}) { host({ x: HX, y: HY, s: HS, mouth: mouthAt(t), blink: blinkAt(t), armT: t, pips: 'hair', ...o, y: (o.y ?? HY) + 2 * Math.sin(TAU * t / 1.2) }); }
+function hostAt(t, o = {}) { host({ x: HX, y: HY, s: HS, blink: blinkAt(t), armT: t, pips: 'hair', ...o, y: (o.y ?? HY) + 2 * Math.sin(TAU * t / 1.2) }); }
 // full-frame close-up: the die's front face is s wide (900 = 83 % of the frame width), its centre at (505 + dx, cy)
-function hostFace(t, o = {}) { const s = o.s || 900, cy = o.cy ?? 820; host({ x: 505 + (o.dx || 0), y: cy + 1.19 * s, s, mouth: mouthAt(t), blink: blinkAt(t), armT: t, pips: 'hair', ...o }); }
+function hostFace(t, o = {}) { const s = o.s || 900, cy = o.cy ?? 820; host({ x: 505 + (o.dx || 0), y: cy + 1.19 * s, s, blink: blinkAt(t), armT: t, pips: 'hair', ...o }); }
 const bob = (t, ph = 0) => 3 * Math.sin(t * 2.6 + ph);
-const lip = (t, closed) => mouthAt(t) || closed;
+// the Host never lip-syncs (the narrator is off screen): its mouth comes from the expression preset
 function label(s, x, y, t, t1, o = {}) { writeOn(s, x, y, t, t1, { f: 'hand', size: 64, ...o }); }
 function title(s, y, t, t1, o = {}) { writeOn(s, o.x ?? TX, y, t, t1, { f: 'slam', size: 110, outline: o.outline ?? 0, oc: C.paper, ...o }); }
-function slamText(s, x, y, t, t0, o = {}) { const k = slamK(t, t0, o.s0 ?? 1.3); if (k > 0) text(s, x, y, { size: 120, sc: k, ...o }); }
+function slamText(s, x, y, t, t0, o = {}) { const k = slamK(t, t0, o.s0 ?? 1.3); if (k > 0) text(s, x, y, { size: 120, sc: k, ...o, pass: o.pass || k > 1.001 }); }   // still landing: moving
 function popText(s, x, y, t, t0, o = {}) { const k = popK(t, t0); if (k > 0) text(s, x, y, { size: 110, sc: k, ...o }); }
 function speedV(x0, x1, t, col = C.tint2) { for (let i = 0; i < 7; i++) { const x = lerp(x0, x1, i / 6), ph = (t * 7 + i * .37) % 1; line([x, -100 + ph * 400], [x, 600 + ph * 900], 9, col); } }
 function speedH(y0, y1, t, col = C.tint2) { for (let i = 0; i < 8; i++) { const y = lerp(y0, y1, i / 7), ph = (t * 7 + i * .41) % 1; line([-200 + ph * 300, y], [500 + ph * 700, y], 9, col); } }
@@ -97,7 +100,7 @@ function nahStamp(x, y, t, t0, size = 200, rot = -.1, o = {}) {
   if (t >= t0) {
     const k = slamK(t, t0, o.s0 ?? 1.25);
     push2(x, y, rot, () => { shp(rrP(-bw / 2, -bh / 2, bw, bh, size * .12), { fill: null, lw: Math.max(10, size * .07), line: C.coral, boil: 0 }); }, k);
-    text('NAH', x, y + size * .04, { size, col: C.coral, rot, sc: k, id: o.id || 'nah', pass: o.pass });
+    text('NAH', x, y + size * .04, { size, col: C.coral, rot, sc: k, id: o.id || 'nah', pass: o.pass || k > 1.001 });
   }
   // the stamp itself: wooden knob + dark rubber block, down for 0.12 s, then up and away
   const down = t < t0 ? ei(seg(t, t0 - .14, t0)) : 1 - eo(seg(t, t0 + .08, t0 + .34));
@@ -182,7 +185,8 @@ function engine(x, top, o = {}) {
   push2(x, top + 70, 0, () => faceP(84, o.mood || 'angry', o.fx || {}));
   if (o.label) text(o.label, x, top + 205, { f: 'hand', size: 56, id: 'eng ' + o.label, pass: o.pass });
 }
-function hook(x, y, open = 0) { strokeP([[x, -40], [x, y - 40]], LW, { boil: 0 }); shp(rrP(x - 34, y - 70, 68, 60, 12), { fill: '#7E786E', boil: 0 }); push2(x, y, open * .8, () => strokeP(arcP(10, 30, 40, 40, -Math.PI * .5, Math.PI * .85, 16), LW + 4, { boil: 0 })); }
+function hook(x, y, open = 0, y0 = -40) { strokeP([[x, y0], [x, y - 40]], LW, { boil: 0 }); shp(rrP(x - 34, y - 70, 68, 60, 12), { fill: '#7E786E', boil: 0 }); push2(x, y, open * .8, () => strokeP(arcP(10, 30, 40, 40, -Math.PI * .5, Math.PI * .85, 16), LW + 4, { boil: 0 })); }
+const CARS = .95;                                          // George's old car: one size in shots 34 and 35
 function car(x, y, s = 1, o = {}) {                       // a boxy old car: centre x, wheel bottom y
   push2(x, y, o.rot || 0, () => {
     const col = o.col || CARC;
@@ -215,30 +219,35 @@ function spotV(t, x = CX) {                                // black ground, a sp
 // ============ SHOTS ============
 // 1 / 44  the Host's sly grin, pushing the gift box up into frame (the loop: shot 44's last frame = shot 1's first frame)
 const B0 = 1230, B1 = 1110;                              // box top on frame 1, and where it settles
+const LASTF = (Math.round(DUR * FPS) - 1) / FPS;          // time of the last frame (63.667 s): it draws frame 0
 function giftShot(t, top, o = {}) {
-  bg(); hostFace(t, { s: 880, cy: 650, ex: 'sly', arms: 'box', blink: 0, mouth: o.mouth ?? { type: 'grin' } });
-  giftBox(CX, top, 640, 480, { tag: true, t, pass: o.pass });
+  bg(); hostFace(t, { s: 880, cy: 650, ex: 'sly', arms: 'box', blink: 0 });
+  giftBox(CX, top, 640, 480, { tag: true, t: o.tt ?? t, pass: o.pass });
   for (const sd of [-1, 1]) glove(CX + sd * 300, top + 300, sd * .5, 66);
 }
-function s1(t, t0) { const top = t < .02 ? B0 : lerp(B0, B1, backO(seg(t, 0, .5), 1.6)); giftShot(t, top, { mouth: lip(t, { type: 'grin' }) }); }
-function s44(t, t0) { const u = seg(t, t0, DUR - 1 / FPS), top = lerp(2000, B0, 1 - (1 - u) ** 1.6); giftShot(t, top, { mouth: lip(t, { type: 'grin' }), pass: t < DUR - 1.5 / FPS }); }
+function s1(t, t0) { const top = t < .02 ? B0 : lerp(B0, B1, backO(seg(t, 0, .5), 1.6)); giftShot(t, top); }
+function s44(t, t0) {
+  TB.k = ((Math.floor((t - LASTF) * 12 + 1e-6) % 3) + 3) % 3;      // the boil phase of frame 0, so the last frame is frame 0
+  const u = seg(t, t0, LASTF), top = lerp(2000, B0, 1 - (1 - u) ** 1.6);
+  giftShot(t, top, { tt: t - LASTF, pass: t < LASTF - .5 / FPS });
+}
 // 2  the lid pops off; four icons burst up in an arc; ALL OF IT
 function s2(t, t0) {
-  bg(); const tl = 1.80, ti = 2.12, top = 1020, u = seg(t, tl, tl + .5);
-  giftBox(CX, top, 760, 560, { open: t >= tl, lid: t >= tl ? { dy: -900 * eo(u) - 0 * u, dx: 520 * eo(u), rot: 1.4 * eo(u) } : null });
+  bg(); const tl = 1.80, ti = 2.12, top = 1060, u = seg(t, tl, tl + .4);
+  giftBox(CX, top, 760, 560, { open: t >= tl, lid: t >= tl ? { dy: -1600 * eo(u), rot: .35 * eo(u) } : null });
   for (const sd of [-1, 1]) glove(CX + sd * 360, top + 360, sd * .5, 74);
-  [['mag', 210, 720], ['pin', 410, 560], ['mail', 650, 560], ['play', 860, 720]].forEach(([ic, x, y], i) => {
+  [['mag', 200, 800], ['pin', 400, 650], ['mail', 680, 650], ['play', 880, 800]].forEach(([ic, x, y], i) => {
     const a = ti + i * .07, k = seg(t, a, a + .3); if (t < a) return;
-    const xx = lerp(CX, x, eo(k)), yy = lerp(top + 40, y, eo(k)) - Math.sin(Math.PI * k) * 120;
+    const xx = lerp(CX, x, eo(k)), yy = lerp(top + 40, y, eo(k)) - Math.sin(Math.PI * k) * 90;
     iconBadge(xx, yy, 92, ic, backO(seg(t, a, a + .22)));
   });
   popText('ALL OF IT', TX, 330, t, 1.86, { size: 130 });
 }
 // 3  a tower of search bars stacks from the bottom to the top
 function s3(t, t0) {
-  bg(); const n = 15;
+  bg(); const n = 11;                                        // the stack stops under the title (clear paper behind EVERY SEARCH)
   for (let k = 0; k < n; k++) {
-    const a = 2.68 + k * .048, y = 1840 - k * 126; if (t < a) continue;
+    const a = 2.68 + k * .06, y = 1840 - k * 126; if (t < a) continue;
     const u = seg(t, a, a + .1), yy = lerp(y - 700, y, ei(u)), sq = bell(t, a + .1, a + .2) * .12;
     searchBar(CX + (hash(k * 2.3) - .5) * 90, yy, 780, 104, { rot: (hash(k * 5.1) - .5) * .06, lines: .25 + .6 * hash(k * 1.7), sc: 1 + sq });
   }
@@ -248,7 +257,7 @@ function s3(t, t0) {
 const TYPE = [['how ', 4.08], ['long ', 4.27], ['do ', 4.46], ['I ', 4.58], ['boil ', 4.70], ['an ', 4.96], ['egg', 5.08]];
 function typed(t) { let s = ''; for (const [w, a] of TYPE) { if (t < a) break; const n = Math.ceil(clamp((t - a) / .16) * w.length); s += w.slice(0, n); if (n < w.length) break; } return s; }
 function s4(t, t0) {
-  bg(); searchBar(CX, 700, 900, 150, { txt: typed(t), cursor: fr(t) % 16 < 9 || t < 5.2 });
+  bg(); searchBar(CX, 700, 980, 160, { txt: typed(t), size: 64, cursor: fr(t) % 16 < 9 || t < 5.2 });
   const k = inK(t, 4.45, .3); if (k <= 0) return;
   push2(CX, 1180, 0, () => {
     const eggY = -150 + Math.sin(t * 9) * 6;
@@ -259,7 +268,7 @@ function s4(t, t0) {
     shp(rrP(-290, -64, 580, 50, 24), { fill: '#A39C8F' });
     for (const sd of [-1, 1]) shp(rrP(sd * 290 - (sd > 0 ? 0 : 90), -40, 90, 34, 16), { fill: '#6F6A62' });
     for (let i = 0; i < 4; i++) { const ph = (t * 1.6 + i * .27) % 1; if (ph < .7) shp(ell(-120 + i * 80, -70 - ph * 160, 12 + 8 * ph, 12 + 8 * ph, 14), { fill: C.white, lw: LWF }); }
-  }, k * 1.45);
+  }, k * 1.25);
 }
 // 5  a giant price tag swings in on a string; UNDER; $1,000,000 (coral)
 function s5(t, t0) {
@@ -272,28 +281,30 @@ function s5(t, t0) {
   title('UNDER', 420, t, 5.70, { size: 120, outline: 22 });
 }
 // 6  the Host's dead stare, held through the pause
-function s6(t, t0) { bg(); const z = 1 + .04 * ss(seg(t, t0, 8.45)); cam({ s: z, cy: 800 }, () => hostFace(t, { ex: 'dead', blink: t > 7.9 ? 0 : blinkAt(t), mouth: lip(t, { type: 'flat' }) })); }
+function s6(t, t0) { bg(); const z = 1 + .04 * ss(seg(t, t0, 8.45)); cam({ s: z, cy: 800 }, () => hostFace(t, { ex: 'dead', blink: t > 7.9 ? 0 : blinkAt(t) })); }
 // 7  nah: one finger flicks the box away; the NAH stamp
 function s7(t, t0) {
-  bg(); const tf = 8.53, fl = seg(t, tf, tf + .3);
-  host({ x: 400, y: 1720, s: 600, ex: 'flat', arms: 'point', mouth: lip(t, { type: 'flat' }), blink: 0, pips: 'hair' });
-  if (fl < 1) push2(980 + 600 * ei(fl), 1170 - 500 * eo(fl), 2.5 * fl, () => giftBox(0, -150, 300, 240, { tag: false }));
-  if (t > tf && t < tf + .12) for (const [dx, dy] of [[40, -60], [70, 0], [40, 60]]) line([900 + dx * .5, 1190 + dy * .5], [900 + dx, 1190 + dy], 9);
-  nahStamp(TX, 420, t, 8.60, 230);
+  bg(); const tf = 8.53, fl = seg(t, tf, tf + .45), x = 330, y = 1300, s = 430;
+  const jab = bell(t, tf - .06, tf + .1) * 26;              // the finger jabs forward on the flick
+  host({ x: x + jab, y, s, ex: 'flat', arms: 'point', blink: 0, pips: 'hair' });
+  const bx = 895 + 640 * fl, by = 925 - 220 * eo(fl);   // the box sits at the fingertip, then spins away off the right edge
+  if (fl < 1) push2(bx, by, 3.2 * ei(fl), () => giftBox(0, -105, 260, 210, { tag: false }));
+  if (t > tf && t < tf + .4) for (const [dx, dy] of [[-40, -70], [-70, 0], [-40, 70]]) line([bx - 150 + dx * .4, by + dy * .4], [bx - 150 + dx, by + dy], 9);
+  nahStamp(TX, 320, t, 8.60, 170);
 }
 // 8  black, spotlight: George pops up, arms crossed, the "nah" face; ONE GUY
 function george(x, y, s, o = {}) { return actor('george', { x, y, s, ex: 'nah', blazer: BLAZER, long: BLAZER, ...o }); }
 function s8(t, t0) {
   spotV(t); const k = inK(t, 9.14, .28);
-  george(CX, FY + (1 - k) * 700, 1.08, { armL: 'cross', armR: 'cross', bob: bob(t) });
-  title('ONE GUY', 330, t, 9.58, { col: C.paper, outline: 14, oc: C.black, size: 130 });
+  george(CX, FY + (1 - k) * 900, 1.22, { armL: 'cross', armR: 'cross', bob: bob(t) });
+  title('ONE GUY', 300, t, 9.58, { col: C.paper, outline: 14, oc: C.black, size: 124 });
 }
 ARM.cross = { h: [.68, .42], bend: 46, front: 1 };
 // 9  Twice: zoom punch on George; x2 (coral)
 function s9(t, t0) {
   const sh = shake(t, [10.39], 8);
-  cam({ s: punch(t, 10.39, .14), cx: CX, cy: 640, dx: sh[0], dy: sh[1] }, () => { spotV(t); george(CX, FY, 1.08, { armL: 'cross', armR: 'cross' }); });
-  slamText('x2', 770, 480, t, 10.40, { size: 190, col: C.coral, s0: 1.3 });
+  cam({ s: punch(t, 10.39, .14), cx: CX, cy: 640, dx: sh[0], dy: sh[1] }, () => { spotV(t); george(CX, FY, 1.22, { armL: 'cross', armR: 'cross' }); });
+  slamText('x2', 800, 470, t, 10.40, { size: 190, col: C.coral, s0: 1.3 });
 }
 // 10  1999: an old computer pops in; the calendar card flips
 function s10(t, t0) {
@@ -308,11 +319,11 @@ function sergey(x, y, s, o = {}) { return actor('sergey', { x, y, s, ex: 'happy'
 // 11  Larry and Sergey pop up with backpacks; labels on their names
 function s11(t, t0) {
   bg(); const a = inK(t, 12.06, .28), b = inK(t, 12.18, .28);
-  if (a > 0) larry(300, FY + (1 - a) * 900, 1.0, { ex: 'joy', armR: 'wave', bob: bob(t) });
-  if (b > 0) sergey(770, FY + (1 - b) * 900, 1.0, { ex: 'happy', armL: 'wave', bob: bob(t, 2) });
-  label('STANFORD STUDENTS', TX, 290, t, 12.95, { size: 60 });
-  label('LARRY', 300, 435, t, 13.40, { size: 72 });
-  label('SERGEY', 760, 525, t, 13.85, { size: 72 });
+  if (a > 0) larry(290, FY + (1 - a) * 1000, 1.2, { ex: 'joy', armR: 'wave', bob: bob(t) });
+  if (b > 0) sergey(790, FY + (1 - b) * 1000, 1.2, { ex: 'happy', armL: 'wave', bob: bob(t, 2) });
+  label('STANFORD STUDENTS', TX, 255, t, 12.95, { size: 60 });
+  label('LARRY', 200, 345, t, 13.40, { size: 68 });
+  label('SERGEY', 860, 345, t, 13.85, { size: 68 });
 }
 // 12  they hold up a monitor; "Google" writes in its search box; sparkles
 function s12(t, t0) {
@@ -336,21 +347,22 @@ function s13(t, t0) {
   thoughtCloud(CX, 360, 860, 330, 760, 560, k);
   if (k > .2) { scroll(CX, 350, 520, k); label('MASTER PLAN', CX - 10, 352, t, 16.55, { f: 'slam', size: 62, rot: -.12 }); }
 }
-// 14  the plan unrolls downwards: 1. SELL IT · 2. HOMEWORK ♥
+// 14  the plan unrolls downwards: 1. SELL IT · 2. HOMEWORK ♥; the two cheer below it
 function s14(t, t0) {
-  bg(); const u = eo(seg(t, t0, t0 + .4)), bot = lerp(300, 1160, u);
-  shp(rectP(110, 250, 860, bot - 250), { fill: C.white, boil: .3, shade: () => { for (let y = 300; y < bot; y += 70) strokeP([[110, y], [970, y]], 3, { boil: 0, line: '#E7E1D4' }); } });
-  shp(rrP(80, 222, 920, 56, 28), { fill: C.tint });
-  shp(rrP(80, bot - 30, 920, 66, 33), { fill: C.tint });
+  bg(); const u = eo(seg(t, t0, t0 + .4)), bot = lerp(300, 780, u);
+  shp(rectP(130, 250, 820, bot - 250), { fill: C.white, boil: .3, shade: () => { for (let y = 300; y < bot; y += 70) strokeP([[130, y], [950, y]], 3, { boil: 0, line: '#E7E1D4' }); } });
+  shp(rrP(100, 222, 880, 56, 28), { fill: C.tint });
+  shp(rrP(100, bot - 30, 880, 66, 33), { fill: C.tint });
   g.save(); g.beginPath(); g.rect(0, 0, W, bot - 32); g.clip();
-  writeOn('1. SELL IT', TX, 490, t, 17.22, { f: 'slam', size: 112 });
-  writeOn('2. HOMEWORK', TX, 760, t, 18.22, { f: 'slam', size: 104, d: .6 });
+  writeOn('1. SELL IT', TX, 405, t, 17.22, { f: 'slam', size: 104 });
+  writeOn('2. HOMEWORK', TX, 570, t, 18.22, { f: 'slam', size: fitSize('2. HOMEWORK', 'slam', 96, 720), d: .6 });
   g.restore();
-  const hk = inK(t, 18.25, .3); if (hk > 0) push2(TX, 960, 0, () => heartP(0, 0, 80), hk);
-  larry(330, 1910, 1.0, { ex: 'joy', fx: { look: [0, -1] } }); sergey(760, 1910, 1.0, { ex: 'joy', fx: { look: [0, -1] } });
+  const hk = inK(t, 18.25, .3); if (hk > 0) push2(TX, 690, 0, () => heartP(0, 0, 52), hk);
+  const look = { look: [0, -1] };
+  larry(250, FY, .66, { ex: 'joy', fx: look, armR: 'wave', bob: bob(t) }); sergey(830, FY, .66, { ex: 'joy', fx: look, armL: 'wave', bob: bob(t, 2) });
 }
 // 15  the Host: flat, half-lidded
-function s15(t, t0) { bg(); hostFace(t, { ex: 'flat', blink: 0, mouth: lip(t, { type: 'flat' }) }); }
+function s15(t, t0) { bg(); hostFace(t, { ex: 'flat', blink: 0 }); }
 // 16  they hug stacks of textbooks, hearts float up; zoom punch on "homework"; THEY CHOSE HOMEWORK
 function s16(t, t0) {
   bg();
@@ -366,34 +378,34 @@ function s16(t, t0) {
 function s17(t, t0) {
   bg(); const u = eo(seg(t, t0, t0 + .2)), ox = 1100 * (1 - u);
   cam({ x: -ox }, () => {
-    tower(120, -100, 840, 1460, { door: true, sign: true });
-    writeOn('EXCITE', CX, 666, t, 21.70, { f: 'slam', size: 120, d: .45, pass: u < 1 });
-    const w = seg(t, t0 + .1, 22.3), y = lerp(1560, 1470, w);
-    larry(420, y, lerp(1.02, .9, w), { back: true, legL: [0, -Math.max(0, Math.sin(t * 12)) * 26], legR: [0, -Math.max(0, -Math.sin(t * 12)) * 26] });
-    sergey(670, y + 10, lerp(1.06, .94, w), { back: true, legL: [0, -Math.max(0, -Math.sin(t * 12)) * 26], legR: [0, -Math.max(0, Math.sin(t * 12)) * 26] });
+    tower(120, -100, 840, FY, { door: true, sign: true });
+    writeOn('EXCITE', CX, FY - 800, t, 21.70, { f: 'slam', size: 120, d: .45, pass: u < 1 });
+    const w = seg(t, t0 + .1, 22.3), y = lerp(FY, FY - 40, w);
+    larry(420, y, lerp(1.0, .9, w), { back: true, legL: [0, -Math.max(0, Math.sin(t * 12)) * 26], legR: [0, -Math.max(0, -Math.sin(t * 12)) * 26] });
+    sergey(670, y, lerp(1.04, .94, w), { back: true, legL: [0, -Math.max(0, -Math.sin(t * 12)) * 26], legR: [0, -Math.max(0, Math.sin(t * 12)) * 26] });
   });
   if (u < 1) speedH(300, 1500, t);
 }
 // 18  fast tilt up the tower to a #2 rosette on the roof; starburst
 function s18(t, t0) {
   bg(); const u = eio(seg(t, t0, 22.56)), dy = 1700 * u;
-  cam({ y: -dy }, () => { tower(120, -760, 840, 1460, { door: true, sign: true }); text('EXCITE', CX, 666, { size: 120, id: 'excite18', pass: true }); strokeP([[CX, -800], [CX, -1080]], LW); });
+  cam({ y: -dy }, () => { tower(120, -760, 840, FY, { door: true, sign: true }); text('EXCITE', CX, FY - 800, { size: 120, id: 'excite18', pass: true }); strokeP([[CX, -800], [CX, -1080]], LW); });
   if (u > 0 && u < 1) speedV(100, 980, t);
   const tb = 22.59, k = slamK(t, tb, 1.4);
   if (k > 0) { push2(CX, 560, (t - tb) * .4, () => starburst(0, 0, 230, 290, 16, C.tint, 11), backO(seg(t, tb, tb + .3))); badge(CX, 560, 150, '#2', k, { rosette: true, fs: .9, id: 'rank2' }); }
   for (const [x, y, r, d] of [[260, 330, 40, 0], [820, 340, 34, .1], [850, 760, 30, .2], [230, 780, 26, .3]]) sparklePop(t, tb + .15 + d, x, y, r, 1.2);
 }
-// 19  inside: the desk from the front; the monitor and the giant price tag slide across it; $1,000,000 re-writes
-function sleeve(x0, y0, x1, y1, col) { shp(noodle([x0, y0], [x1, y1], 0, 70, 64), { fill: col }); mitten(x1, y1, Math.atan2(y1 - y0, x1 - x0), 34); }
+// 19  inside: the desk from the front; the two students slide the giant price tag across it; $1,000,000 re-writes
 function s19(t, t0) {
-  bg(); chairBack(CX, 360, 460, 700);
-  desk(1000, 1480);
-  const m = eo(seg(t, 24.25, 24.75)), mx = lerp(-300, 290, m);
-  monitor(mx, 820, 300, 200, () => { fillP(rrP(-100, -38, 200, 40, 20), C.white, { boil: 0 }); }, { screen: '#ECE8DF' });
-  if (t < 25.1) sleeve(-200, 880, mx - 190, 880, HOODL);
-  const p = eo(seg(t, 25.15, 25.7)), px = lerp(-400, 735, p);
-  priceTag(px, 880, 440, 200, -.04, () => writeOn('$1,000,000', 0, 24, t, 26.42, { size: 66, col: C.coral, id: 'price19', d: .4 }));
-  if (t < 26.0) sleeve(-200, 940, px - 250, 940, HOODS);
+  bg(); chairBack(CX, 420, 520, 560);                         // the CEO's chair, still empty (George comes in shot 20)
+  desk(860, 1250);
+  // the two students (back view, in front of the desk) slide the giant price tag across it in two pushes
+  const p1 = eo(seg(t, 24.27, 24.8)), p2 = eo(seg(t, 25.15, 25.6)), sc = 1.22 - .12 * p1 - .1 * p2, ty = 860 - 100 * sc - 40 * p1 - 30 * p2;
+  push2(CX, ty, -.03 * (1 - p2), () => priceTag(0, 0, 470, 210, 0, () => writeOn('$1,000,000', 0, 14, t, 26.42, { size: 60, col: C.coral, id: 'price19', d: .4 })), sc);
+  const eL = [CX - 222 * sc, ty + 78 * sc], eR = [CX + 222 * sc, ty + 78 * sc], lean = 4 * Math.sin(t * 7);
+  const bk = a => ({ ...a, front: 0 });
+  larry(165, FY, 1.05, { back: true, long: HOODL, armR: bk(reachTo('larry', 165, FY, 1.05, 1, eL, 30)), bob: lean });
+  sergey(915, FY, 1.05, { back: true, long: HOODS, armL: bk(reachTo('sergey', 915, FY, 1.05, -1, eR, -30)), bob: -lean });
 }
 // 20  George behind the desk in a big chair, fingers steepled; GEORGE BELL, CEO   (the style frame)
 function georgeDesk(t, o = {}) {
@@ -415,10 +427,13 @@ function s21(t, t0) {
   george(CX, 760 + 614 * 3.5, 3.5, { ex: 'nah', fx: { lid, eyes: 'half', look: [0, .1], brow: { raise: lerp(.1, -.35, lid / .55) } } });
 }
 // 22  nah: the stamp slams on the price tag; the Host in the corner rolls and lands on ONE
-function cornerRoll(t, tr, o = {}) {
-  const t1 = tr + .32;
-  if (t < t1) hostRoll({ x: 0, y: HY, s: HS, pips: 1 }, t, tr, t1, -260, HX, 60);
-  else hostAt(t, { pips: 1, ex: t > t1 + .12 ? 'sigh' : 'neutral', squash: bell(t, t1, t1 + .14) * .5, blink: 0, mouth: t > t1 + .12 ? { type: 'o', o: .5 } : { type: 'flat' }, look: [.3, .2] });
+function cornerRoll(t, tr) {
+  const t1 = tr + .32, ts = t1 + .1, H = { x: HX, y: HY, s: HS, pips: 1 };
+  if (t < t1) { hostRoll(H, t, tr, t1, -260, HX, 60); return; }
+  const sg = t > ts, u = seg(t, ts, ts + .7);              // lands on ONE (one big pip on top), then a long sigh with a breath puff
+  hostAt(t, { ...H, pipS: 2.4, ex: sg ? 'sigh' : 'neutral', arms: sg ? 'shrug' : 'rest', blink: 0, look: sg ? [0, .3] : [.3, .2],
+    squash: bell(t, t1, t1 + .14) * .5 + (sg ? .14 * Math.sin(Math.PI * u) : 0), mouth: sg ? { type: 'o', o: .35 } : { type: 'flat' } });
+  if (sg && u < 1) { const k = Math.sin(Math.PI * u); cloud([[HX + 150 + 30 * u, HY - 175 - 40 * u, 26 * k, 20 * k], [HX + 150 + 50 * u, HY - 205 - 60 * u, 18 * k, 14 * k]], C.white); }
 }
 function s22(t, t0) {
   bg();
@@ -442,7 +457,7 @@ function s23(t, t0) {
   popText('-25%', 800, 720, t, ts + .05, { size: 84 });
 }
 // 24  the Host winces
-function s24(t, t0) { bg(); hostFace(t, { ex: 'wince', sweat: backO(seg(t, t0 + .15, t0 + .4)), mouth: mouthAt(t) ? lip(t) : { type: 'grit' } }); }
+function s24(t, t0) { bg(); hostFace(t, { ex: 'wince', sweat: backO(seg(t, t0 + .15, t0 + .4)) }); }
 // 25  hard cut: the yard sale. A folding table, the box GOOGLE $750K, the students in lawn chairs, waving
 function lawnChair(x, top) { shp(rrP(x - 130, top, 260, 380, 30), { fill: C.white, shade: () => { for (let i = 0; i < 6; i++) fillP(rectP(x - 130, top + 20 + i * 64, 260, 30), '#DCD5C6', { boil: 0 }); } }); }
 function saleBox(x, top, w, h, o = {}) {
@@ -465,49 +480,53 @@ function s25(t, t0) {
 }
 // 26  George walks past the table, glances at the box without stopping
 function s26(t, t0) {
-  bg(); const w = seg(t, t0, 37.05), x = lerp(-40, 1180, w), sw = Math.sin(t * 11);
+  bg(); const w = seg(t, t0, 37.05), x = lerp(-60, 1200, w), sw = Math.sin(t * 11);
   saleTable(70, 560, 960); saleBox(300, 760, 260, 200, { s1: 48, s2: 56, y1: .36, y2: .74 });
-  const glance = x > 420 && x < 820;
-  george(x, 1450, 1.08, { ex: glance ? 'nah' : 'neutral', fx: { look: glance ? [-1, -.2] : [1, 0], lid: glance ? .45 : 0 }, legL: [sw * 40, -Math.max(0, sw) * 30], legR: [-sw * 40, -Math.max(0, -sw) * 30], armL: { h: [-.18 - sw * .25, .96], bend: -8 }, armR: { h: [.18 - sw * .25, .96], bend: 8 }, bob: Math.abs(sw) * -8 });
+  const glance = x > 420 && x < 840;
+  george(x, FY, 1.25, { ex: glance ? 'nah' : 'neutral', fx: { look: glance ? [-1, -.2] : [1, 0], lid: glance ? .45 : 0 }, legL: [sw * 40, -Math.max(0, sw) * 30], legR: [-sw * 40, -Math.max(0, -sw) * 30], armL: { h: [-.18 - sw * .25, .96], bend: -8 }, armR: { h: [.18 - sw * .25, .96], bend: 8 }, bob: Math.abs(sw) * -8 });
 }
 // 27  nah again: the stamp slams on the box; the Host rolls in the corner, lands on ONE again
 function s27(t, t0) { bg(); saleBox(CX, 620, 640, 520, { s1: 100, s2: 110, y1: .22, y2: .46 }); nahStamp(CX, 1010, t, 37.09, 140, .08); cornerRoll(t, 37.07); }
 // 28  the Host: a long sigh; NAH x2
 function s28(t, t0) {
-  bg(); hostFace(t, { cy: 1010, ex: 'sigh', blink: 0, mouth: lip(t, { type: 'o', o: .45 }) });
+  bg(); hostFace(t, { cy: 1010, ex: 'sigh', ang: .22, brow: -.3, blink: 0, mouth: { type: 'o', o: .45 } });
   slamText('NAH x2', TX, 340, t, 37.74, { size: 124, col: C.coral, outline: 22, oc: C.paper, s0: 1.2 });
 }
 // 29  curious: one giant eyebrow shoots up; WHY?
-function s29(t, t0) { bg(); const k = backO(seg(t, 38.34, 38.5), 3); hostFace(t, { cy: 1010, look: [.3, -.2], browR: 1.6 * k, bigR: .5 * k, browL: -.2, angL: .2, mouth: lip(t, { type: 'o', o: .5 }) }); popText('WHY?', TX, 340, t, 38.36, { size: 130, outline: 22, oc: C.paper }); }
+function s29(t, t0) { bg(); const k = backO(seg(t, 38.34, 38.5), 3); hostFace(t, { cy: 1010, look: [.3, -.2], browR: 1.6 * k, bigR: .5 * k, browL: -.2, angL: .2, mouth: { type: 'o', o: .5 } }); popText('WHY?', TX, 340, t, 38.36, { size: 130, outline: 22, oc: C.paper }); }
 // 30  Larry: one finger up, very serious; a mustard badge "1"; 1 CONDITION
 function s30(t, t0) {
-  bg(); const x = 470, y = 1760, s = 1.45;
-  const P = larry(x, y, s, { ex: 'serious', armR: { h: [.12, -.86], bend: -20 }, bob: bob(t) });
-  const [hx, hy] = P.hand(1); glove(hx + 6, hy - 4, .05, 46, true, SKIN);
-  badge(790, 560, 92, '1', inK(t, 39.15, .28), { id: 'badge1' });
+  bg(); const x = 430, s = 1.2;
+  const P = larry(x, FY, s, { ex: 'serious', armR: { h: [-.6, -.42], bend: 25 }, bob: bob(t) });
+  const [hx, hy] = P.hand(1); glove(hx + 6, hy - 4, .05, 52, true, SKIN);
+  badge(845, 520, 88, '1', inK(t, 39.15, .28), { id: 'badge1' });
   title('1 CONDITION', 290, t, 39.75, { size: 104 });
 }
 ARM.up = { h: [-.12, -1], bend: 10 };
-// 31  the grumpy EXCITE engine hangs from a crane hook, drops into a dumpster; THROW IT OUT
+// 31  the grumpy EXCITE engine hangs from a crane hook, drops into a dumpster; THROW IT OUT (the boom stays under the title)
+function crane(xEnd) {                                      // a crane boom reaching in from the left, under the title
+  shp(rectP(-80, 396, xEnd + 140, 68), { fill: C.mustard, boil: 0, shade: () => { for (let x = -60; x < xEnd + 40; x += 68) strokeP([[x, 404], [x + 34, 456], [x + 68, 404]], LWF * .8, { boil: 0 }); } });
+}
 function s31(t, t0) {
-  bg(); const tr = 40.66, f = seg(t, tr, tr + .3), top = 560 + 640 * ei(f) + Math.sin(t * 3) * 6 * (1 - f);
+  bg(); const tr = 40.66, f = seg(t, tr, tr + .3), top = 600 + 360 * ei(f) + Math.sin(t * 3) * 6 * (1 - f);
   const sh = shake(t, [tr + .3], 10);
   cam({ dx: sh[0], dy: sh[1] }, () => {
-    hook(CX, t < tr ? top - 70 : 490, t < tr ? 0 : 1);
+    crane(CX);
+    hook(CX, t < tr ? top - 70 : 600 - 70 + 40 * eo(seg(t, tr, tr + .3)), t < tr ? 0 : 1, 464);
     engine(CX, top, { mood: 'angry', label: 'EXCITE', pass: t > tr });
-    dumpster(170, 1060, 740, 400);
-    if (t > tr + .3) { const d = seg(t, tr + .3, tr + 1.0), k = backO(seg(t, tr + .3, tr + .45), 1.6) * (1 - ss(seg(d, .6, 1))); if (k > .02) cloud([[CX - 260 - 120 * d, 1030 - 40 * d, 90 * k, 60 * k], [CX - 90, 1000 - 70 * d, 110 * k, 80 * k], [CX + 90, 1005 - 60 * d, 100 * k, 74 * k], [CX + 260 + 120 * d, 1030 - 40 * d, 90 * k, 60 * k]]); }
+    dumpster(170, 880, 740, 380);
+    if (t > tr + .3) { const d = seg(t, tr + .3, tr + 1.0), k = backO(seg(t, tr + .3, tr + .45), 1.6) * (1 - ss(seg(d, .6, 1))); if (k > .02) cloud([[CX - 260 - 120 * d, 850 - 40 * d, 90 * k, 60 * k], [CX - 90, 820 - 70 * d, 110 * k, 80 * k], [CX + 90, 825 - 60 * d, 100 * k, 74 * k], [CX + 260 + 120 * d, 850 - 40 * d, 90 * k, 60 * k]]); }
   });
-  title('THROW IT OUT', 290, t, 40.98, { size: 104, outline: 22 });
+  title('THROW IT OUT', 290, t, 40.64, { size: 104, outline: 22 });   // complete on "throws" (40.64)
 }
 // 32  the shiny GOOGLE engine lowers into the empty spot; sparkles
 function s32(t, t0) {
-  bg(); const u = eo(seg(t, t0, 42.85)), top = lerp(-420, 800, u), seat = t > 42.85;
+  bg(); const u = eo(seg(t, t0, 42.85)), top = lerp(540, 800, u), seat = t > 42.85;
   shp(rrP(200, 1080, 680, 90, 20), { fill: '#8F887C' }); for (const sd of [-1, 1]) shp(rrP(CX + sd * 290 - 30, 940, 60, 160, 18), { fill: '#A39C8F' });
   for (let i = 0; i < 4; i++) shp(ell(260 + i * 186, 1125, 14, 14, 14), { fill: '#3D3942', lw: LWF });
-  hook(CX, top - 70, seat ? .6 : 0);
+  crane(CX); hook(CX, top - 70, seat ? .6 : 0, 464);
   engine(CX, top + (seat ? bell(t, 42.85, 42.97) * 10 : 0), { shiny: true, mood: 'joy', label: 'GOOGLE', pass: u < 1 });
-  for (const [x, y, r, d] of [[220, 760, 44, 0], [880, 720, 38, .08], [180, 1020, 30, .16], [900, 1000, 30, .24], [CX, 560, 34, .3]]) sparklePop(t, 42.9 + d, x, y, r, .8);
+  for (const [x, y, r, d] of [[220, 760, 44, 0], [880, 720, 38, .08], [180, 1020, 30, .16], [900, 1000, 30, .24], [CX, 300, 34, .3]]) sparklePop(t, 42.9 + d, x, y, r, .8);
 }
 // 33  the cliff: Larry dangles the keys of a new car in front of George
 function s33(t, t0) {
@@ -518,35 +537,31 @@ function s33(t, t0) {
   keys(kx, ky, Math.sin(t * 5) * .3, 1.0);
   sparklePop(t, 44.48, kx - 40, ky + 90, 34, .8);
 }
-// 34  George's old car at the edge; Larry points down the cliff; OFF A CLIFF; cut-in: George's jaw drops
+// 34  George's old car at the edge, George beside it; Larry points down the cliff; OFF A CLIFF; George's jaw drops
 function s34(t, t0) {
-  const tc = 46.32;
-  if (t < tc) {
-    bg(); cliff(1150, 880); const teeter = Math.sin(t * 7) * .02;
-    car(670, 1150, .66, { rot: teeter });
-    larry(220, 1150, .92, { ex: t > 45.95 ? 'shocked' : 'serious', fx: { look: [1, .3] }, armR: t > 45.9 ? reachTo('larry', 220, 1150, .92, 1, [470, 760], 0) : 'hang' });
-    if (t > 45.99) arrow([900, 1080], [1010, 1300], [940, 1560], seg(t, 45.99, 46.2), 12);
-    title('OFF A CLIFF', 310, t, 46.02, { size: 112 });
-  } else {
-    bg(); george(CX, 860 + 614 * 2.4, 2.4, { ex: 'shocked', fx: { mouth: { type: 'D', o: 1.6, w: 1.1 } } });
-  }
+  bg(); cliff(1150, 900); const teeter = Math.sin(t * 7) * .02, drop = t > 45.99;
+  car(690, 1150, CARS, { rot: teeter });
+  george(175, 1150, .95, { ex: drop ? 'shocked' : 'neutral', fx: drop ? { mouth: { type: 'D', o: 1.6, w: 1.1 }, look: [1, .2] } : { look: [1, .1] }, armL: drop ? { h: [-.62, .42], bend: -30 } : 'hang', armR: drop ? { h: [-.62, .42], bend: -30 } : 'hang', sq: drop ? -.08 * bell(t, 45.99, 46.25) : 0, bob: bob(t) });
+  larry(415, 1150, .9, { ex: drop ? 'serious' : 'smug', fx: { look: [1, .3] }, armR: t > 45.9 ? reachTo('larry', 415, 1150, .9, 1, [640, 820], 0) : 'hang', bob: bob(t, 2) });
+  if (drop) arrow([930, 1080], [1010, 1250], [950, 1450], seg(t, 45.99, 46.2), 12);
+  title('OFF A CLIFF', 300, t, 46.02, { size: 112 });
 }
 // 35  George hugs his old car on the cliff top, smug, polishing it with his sleeve
 function s35(t, t0) {
   bg(); cliff(1260, 1000);
-  const x = 600, y = 1330, s = 1.08;
+  const x = 600, y = 1260, s = 1.1, cy = 1260 - 300 * CARS;   // the same car, at the same size as shot 34
   george(x, y, s, { ex: 'content' });
-  car(CX, 1260, 1.35);
-  const rub = Math.sin(t * 10) * 70, sL = shoulderW('george', x, y, s, -1), sR = shoulderW('george', x, y, s, 1);
-  shp(noodle(sL, [x - 250, 905], -30, 42, 38), { fill: BLAZER }); mitten(x - 250, 905, 2.6, 30);
-  shp(noodle(sR, [x + 80 + rub, 930], 30, 42, 38), { fill: BLAZER }); mitten(x + 80 + rub, 930, .2, 30);
-  if (Math.abs(rub) > 60) sparklePop(t, t - .01, x + 160, 900, 22, .2);
-  for (const [px, py, r, d] of [[200, 820, 36, 0], [930, 860, 30, .1]]) sparklePop(t, 47.9 + d, px, py, r, .9);
+  car(CX, 1260, CARS);
+  const rub = Math.sin(t * 10) * 60, sL = shoulderW('george', x, y, s, -1), sR = shoulderW('george', x, y, s, 1);
+  shp(noodle(sL, [330, cy + 30], -30, 44, 40), { fill: BLAZER }); mitten(330, cy + 30, 2.6, 32);
+  shp(noodle(sR, [700 + rub, cy + 50], 30, 44, 40), { fill: BLAZER }); mitten(700 + rub, cy + 50, .2, 32);
+  if (Math.abs(rub) > 50) sparklePop(t, t - .01, 760, cy + 20, 22, .2);
+  for (const [px, py, r, d] of [[200, 760, 36, 0], [930, 820, 30, .1]]) sparklePop(t, 47.9 + d, px, py, r, .9);
 }
 // 36  the Host's side-eye; the cream behind darkens to black
 function s36(t, t0) {
   bg(); const d = ss(seg(t, 48.6, 49.2)); if (d > 0) { g.save(); g.globalAlpha = d; g.fillStyle = C.black; g.fillRect(0, 0, W, H); g.restore(); }
-  hostFace(t, { ex: 'side', look: [1, .05], mouth: lip(t, { type: 'flat' }) });
+  hostFace(t, { ex: 'side' });
 }
 // 37  2001: a calendar card slams on black
 function s37(t, t0) { bg(C.black); const sh = shake(t, [49.47], 8); const k = slamK(t, 49.47, 1.3); if (k > 0) push2(CX + sh[0], 700 + sh[1], 0, () => calCard(0, 0, 520, 320, '2001', 1, { dark: true, size: 190, id: 'cal2001' }), k); }
@@ -568,7 +583,7 @@ function s40(t, t0) {
   slamText('$10M', TX, 420, t, 52.87, { size: 210, col: C.coral, s0: 1.25 });
 }
 // 41  the navy data beat: a tiny $750K bar; on "trillion" the GOOGLE bar shoots up and the camera tilts after it
-const BASEY = 1250;
+const BASEY = 1250, GBX = 730, GBW = 210;                  // the Google bar stands at the right (x 730–940): the numbers go on the navy to its left
 function barH(t) { if (t < 53.96) return 0; if (t < 55.15) return 260 * backO(seg(t, 53.96, 54.25), 2); return 260 + 16000 * ei(seg(t, 55.15, 56.3)) ** 1.3 + (t > 56.3 ? (t - 56.3) * 4000 : 0); }
 function camUp(t) { const top = BASEY - barH(t); return Math.max(0, 360 - top); }
 function dataScene(t, dy, o = {}) {
@@ -576,33 +591,40 @@ function dataScene(t, dy, o = {}) {
   cam({ y: -dy }, () => {
     for (let i = 0; i < 40; i++) { const x = 60 + hash(i * 3.1) * 960, y = BASEY - 300 - hash(i * 7.7) * 16000; if (y + dy > -60 && y + dy < 1980) sparkle(x, y, 10 + 10 * hash(i), C.paper, i); }
     line([110, BASEY], [970, BASEY], 10, C.paper);
-    shp(rectP(o.tinyX ?? 240, BASEY - 18, 100, 18), { fill: C.paper, line: C.paper, lw: 6, boil: 0 });
-    text('$750K', (o.tinyX ?? 240) + 50, BASEY - 64, { f: 'hand', size: 60, col: C.paper, id: 'b750', pass: dy > 1 });
-    const h = o.h ?? barH(t), bx = o.bx ?? 560, bw = o.bw ?? 240;
+    const tx = o.tinyX ?? 240;
+    shp(rectP(tx, BASEY - 18, 100, 18), { fill: C.paper, line: C.paper, lw: 6, boil: 0 });
+    text('$750K', tx + 50, BASEY - 64, { f: 'hand', size: 60, col: C.paper, id: 'b750', pass: dy > 1 });
+    const h = o.h ?? barH(t), bx = GBX, bw = GBW;
     if (h > 0) shp(rectP(bx, BASEY - h, bw, h), { fill: C.paper, line: C.paper, lw: 6, boil: 0, shade: () => fillP(rectP(bx + bw * .7, BASEY - h - 10, bw, h + 20), '#E3DDCF', { boil: 0 }) });
     if (!o.noLabel) text('GOOGLE', bx + bw / 2, BASEY + 38, { f: 'slam', size: 50, col: C.paper, id: 'gbar', pass: dy > 1 });
   });
 }
 function s41(t, t0) {
   const dy = camUp(t); dataScene(t, dy);
-  if (t > 55.15 && t < 56.5) speedV(500, 860, t, '#3A4A7E');
-  if (t >= 56.07) { slamText('$3.6', TX, 370, t, 56.07, { size: 200, col: C.coral, outline: 16, oc: C.paper, s0: 1.08 }); slamText('TRILLION', TX, 520, t, 56.12, { size: 140, col: C.coral, outline: 14, oc: C.paper, s0: 1.15 }); }
+  if (t > 55.15 && t < 56.5) speedV(GBX - 20, GBX + GBW + 20, t, '#3A4A7E');
+  if (t >= 56.07) {                                          // on the navy beside the bar (x 80 … GBX − 30), never over it
+    const cx = (80 + GBX - 30) / 2, mw = GBX - 30 - 80 - 20;
+    slamText('$3.6', cx, 400, t, 56.07, { size: fitSize('$3.6', 'slam', 200, mw), col: C.coral, outline: 16, oc: C.paper, s0: 1.08 });
+    slamText('TRILLION', cx, 570, t, 56.12, { size: fitSize('TRILLION', 'slam', 140, mw), col: C.coral, outline: 14, oc: C.paper, s0: 1.08 });
+  }
 }
 // 42  tilt back down to the tiny bar: George tiny beside it, a rain cloud; ≈ 4,800,000x; a tiny sad "nah"
 function s42(t, t0) {
   const u = eio(seg(t, t0, 57.35)), dy = lerp(5200, 0, u);
-  dataScene(t, dy, { h: 30000, bx: 840, bw: 200, tinyX: 600, noLabel: true });
+  dataScene(t, dy, { h: 30000, tinyX: 500, noLabel: true });
   if (u > 0 && u < 1) speedV(100, 980, t, '#3A4A7E');
   if (u >= 1) {
-    george(370, BASEY, .64, { ex: t > 59.6 ? 'sadnah' : 'sad', fx: { look: [.3, .2] }, bob: bob(t) });
-    rainCloud(370, 640, t, .9);
-    writeOn('4,800,000x', TX + 50, 330, t, 58.0, { f: 'slam', size: 100, col: C.paper, d: .6 });
-    const ap = seg(t, 57.2, 57.4); for (const dy of [-14, 14]) { const P = []; for (let i = 0; i <= 16; i++) { const u = i / 16; P.push([118 + u * 66, 330 + dy + Math.sin(u * TAU) * 9]); } strokePart(P, ap, 10, C.paper); }
+    george(300, BASEY, .9, { ex: t > 59.6 ? 'sadnah' : 'sad', fx: { look: [.3, .2] }, bob: bob(t) });
+    rainCloud(300, 470, t, .95);
+    // ≈ 4,800,000x: one line, centred on the navy left of the Google bar (x 80–700) (the ≈ is drawn as two waves, the font's glyph looks odd)
+    const s = '4,800,000x', ww = 64, gap = 22, cx = (80 + GBX - 30) / 2, fs = fitSize(s, 'slam', 96, GBX - 30 - 80 - 20 - ww - gap), tw = textW(s, 'slam', fs), x0 = cx - (ww + gap + tw) / 2, y = 300;
+    const ap = seg(t, 57.2, 57.4); for (const d of [-14, 14]) { const P = []; for (let i = 0; i <= 16; i++) { const v = i / 16; P.push([x0 + v * ww, y + d + Math.sin(v * TAU) * 9]); } strokePart(P, ap, 10, C.paper); }
+    writeOn(s, x0 + ww + gap, y, t, 58.0, { f: 'slam', size: fs, col: C.paper, d: .6, align: 'left' });
   }
 }
 // 43  the Host wags one finger like a teacher; on "nah" a tiny NAH stamp hovers in and the Host pushes it away
 function s43(t, t0) {
-  bg(); hostFace(t, { ex: 'teach', mouth: lip(t, { type: 'flat' }), arms: 'none' });
+  bg(); hostFace(t, { ex: 'teach', arms: 'none' });
   const wag = Math.sin((t - t0) * TAU * 2.2) * .32;
   shp(noodle([760, 1560], [820, 1260], 30, 60, 60), { fill: C.ink, lw: 0, boil: 0 });
   glove(820, 1240, wag, 70, true);
@@ -629,6 +651,9 @@ const CAP_Y = 1390, CAP_SIZE = 64;
 function captionAt(t) { for (const c of CAPS) if (t >= c[0] && t < c[1]) return c; return null; }
 function drawCaption(t) {
   const c = captionAt(t); if (!c) return;
+  // a slam, title or label already showing the same words: no caption (the picture says it)
+  const shown = new Set(words((TXT || []).filter(b => !String(b.id).startsWith('cap:')).map(b => b.text).join(' ')));
+  const need = words(c[2]).filter(w => !STOP.has(w)); if (need.length && need.every(w => shown.has(w))) return;
   const s = c[2].toUpperCase(), k = lerp(.86, 1, eo(seg(t, c[0], c[0] + .08))), w = textW(s, 'hand', CAP_SIZE) + 72, h = 98;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   push2(TX, CAP_Y, 0, () => { rrect(-w / 2, -h / 2, w, h, h / 2); g.fillStyle = C.ink; g.fill(); }, k);
@@ -658,7 +683,7 @@ function drawCaption(t) {
   ev(19.7, 'aww'); ev(20.25, 'zoom'); ev(19.6, 'pencil', { d: .4 }); ev(20.0, 'pencil', { d: .3 }); // 16
   ev(20.88, 'whip'); ev(21.30, 'pencil', { d: .4 }); ev(21.85, 'door');                            // 17
   ev(22.30, 'tilt'); ev(22.59, 'slam', { v: .6 }); ev(22.62, 'ding');                               // 18
-  ev(24.27, 'slide', { d: .5 }); ev(25.15, 'slide', { d: .55 }); ev(26.0, 'pencil', { d: .4 }); ev(26.43, 'register');   // 19
+  ev(24.27, 'slide', { d: .5 }); ev(25.15, 'slide', { d: .45 }); ev(26.0, 'pencil', { d: .4 }); ev(26.43, 'register');   // 19
   ev(27.2, 'creak'); ev(28.0, 'pencil', { d: .5 });                                                 // 20
   ev(29.60, 'stamp'); ev(29.64, 'buzzer'); ev(29.56, 'dice', { d: .3 }); ev(29.88, 'clack');        // 22
   ev(30.1, 'pop'); ev(30.3, 'pencil', { d: .3 }); ev(31.40, 'snip'); ev(31.75, 'pencil', { d: .2 }); ev(32.2, 'pencil', { d: .7 }); ev(31.45, 'pop', { p: 1.3 });   // 23
@@ -672,7 +697,7 @@ function drawCaption(t) {
   ev(40.2, 'whirr', { d: .5 }); ev(40.66, 'clank', { p: 1.2 }); ev(40.96, 'crash'); ev(40.5, 'pencil', { d: .45 });   // 31
   ev(42.3, 'whirr', { d: .5 }); ev(42.86, 'clunk'); ev(42.9, 'twinkle');                            // 32
   ev(43.7, 'jingle'); ev(44.48, 'jingle');                                                          // 33
-  ev(45.1, 'creak'); ev(45.6, 'pencil', { d: .4 }); ev(46.32, 'scratch');                           // 34
+  ev(45.1, 'creak'); ev(45.6, 'pencil', { d: .4 }); ev(45.99, 'scratch');                           // 34
   for (let i = 0; i < 5; i++) ev(46.95 + i * .315, 'squeak'); ev(47.9, 'twinkle');                  // 35
   ev(48.75, 'ominous');                                                                             // 36
   ev(49.47, 'slam');                                                                                // 37

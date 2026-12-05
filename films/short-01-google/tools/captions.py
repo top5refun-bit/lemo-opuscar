@@ -1,6 +1,7 @@
 """Burned-in captions for Short #1 (1–4 words at a time) and the matching .srt.
-Chunk start times come from the forced-alignment word times (the brief) and are snapped to the voice: a start that falls in a
-pause moves to the next speech onset, a start inside speech moves to the quietest 10 ms within ±0.12 s (the gap between words).
+Chunk start times come from the forced-alignment word times (the brief) and are snapped to the voice, forwards only (a caption
+may come a few frames late, never before its word): a start in a pause, or just after one, moves to the speech onset; a start
+inside speech moves to the next gap between words within 0.15 s (a dip at least 8 dB under the syllable that follows).
 A chunk stays up until the next one starts, or until 0.25 s after its speech when a pause of more than 0.4 s follows.
 out: captions.js (CAPS = [[t0, t1, text], …], read by the page) and $OUT/short01.srt (or the path given)
 usage: python tools/captions.py [out.srt]"""
@@ -11,7 +12,7 @@ OUT = os.environ.get('OUT') or os.path.join(HERE, 'out'); os.makedirs(OUT, exist
 DUR, LAST = 63.70, 63.62          # the last caption leaves before the loop point, so the last frame matches the first
 # (time, text, anchored): anchored = a word time from the alignment (kept as is)
 CH = [(0.11, 'Imagine someone', 1), (0.85, 'offers you', 0), (1.80, 'all of Google.', 0), (2.67, 'Every search.', 0),
-      (3.35, 'Every "how long', 0), (4.10, 'do I boil', 0), (4.70, 'an egg."', 0), (5.48, 'For under', 0), (5.95, 'a million dollars.', 0),
+      (3.55, 'Every "how long', 0), (4.10, 'do I boil', 0), (4.70, 'an egg."', 0), (5.48, 'For under', 0), (5.95, 'a million dollars.', 0),
       (7.20, 'And you go...', 0), (8.52, 'nah.', 1), (9.17, 'One guy', 0), (9.60, 'actually did that.', 0), (10.39, 'Twice.', 1),
       (11.02, '1999.', 1), (12.05, 'Two Stanford students,', 0), (13.20, 'Larry and Sergey,', 0), (14.25, 'have a search engine', 0),
       (15.15, 'called Google.', 0), (16.08, 'Their master plan?', 0), (16.95, 'Sell it...', 1), (17.43, 'and go back', 0),
@@ -43,9 +44,12 @@ def onset_after(t):
     return i / 100
 def snap(t):
     i = int(round(t * 100))
-    if not speech[min(i, len(speech) - 1)]:
-        j = onset_after(t); return j if j - t < .45 else t
-    a, b = max(0, i - 12), min(len(db), i + 13); k = a + int(np.argmin(db[a:b])); return k / 100
+    if not speech[min(i, len(speech) - 1)]: j = onset_after(t); return j if j - t < .45 else t
+    for k in range(i, max(0, i - 7), -1):                     # just after a pause: back to that onset (it is this word)
+        if not speech[k]: return (k + 1) / 100
+    for j in range(i, i + 15):                                # the next gap between words
+        if db[j] <= db[j - 1] and db[j] <= db[j + 1] and db[j + 1:j + 13].max() - db[j] >= 8: return (j + 1) / 100
+    return t
 starts = []
 for t, s, anch in CH:
     v = t if anch else snap(t)

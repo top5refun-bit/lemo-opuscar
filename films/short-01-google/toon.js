@@ -290,11 +290,11 @@ function hairBackView(type, R) { if (['bun', 'flat', 'swoop', 'side', 'pony', 's
 //     look:[x,y], blink, eyeS, arms, armT, legs, sweat, squash, prop, a, ex (preset)}
 const HOSTEX = {
   neutral: {}, raise: { browR: 1.4, browL: -.2, angL: .15, bigR: .25 }, shock: { brow: .8, eyeS: 1.15, pupil: .7, mouth: { type: 'o', o: 1 }, sweat: 1 },
-  side: { look: [1, .05], browL: -.2, angL: .35, browR: .3, angR: -.05, mouth: { type: 'flat' } }, happy: { brow: .4, mouth: { type: 'D', o: .7 } },
-  sad: { brow: .2, ang: -.35, mouth: { type: 'frown' } }, wince: { ang: -.4, brow: .3, eyeS: .8, mouth: { type: 'grit' }, sweat: 1 }, scheme: { ang: .3, look: [.6, -.2], mouth: { type: 'grin' } },
+  side: { look: [1, .05], browL: -.3, angL: .3, browR: 1.0, bigR: .3, angR: -.08, lid: .2, mouth: { type: 'flat' } }, happy: { brow: .4, mouth: { type: 'D', o: .7 } },
+  sad: { brow: .2, ang: -.35, mouth: { type: 'frown' } }, wince: { ang: .4, brow: -.1, eyeS: .82, lid: .12, mouth: { type: 'grit' }, sweat: 1 }, scheme: { ang: .3, look: [.6, -.2], mouth: { type: 'grin' } },
   sly: { look: [.35, -.1], browR: 1.5, bigR: .45, browL: -.25, angL: .25, mouth: { type: 'grin' } },
-  dead: { look: [0, 0], lid: .2, brow: -.1, mouth: { type: 'flat' } }, flat: { look: [0, .05], lid: .5, browL: -.3, browR: -.3, mouth: { type: 'flat' } },
-  sigh: { look: [0, .3], lid: .58, ang: -.3, brow: -.15, mouth: { type: 'frown' } }, teach: { ang: .38, brow: -.1, look: [0, 0], mouth: { type: 'flat' } },
+  dead: { look: [0, 0], lid: .46, brow: -.2, mouth: { type: 'flat' } }, flat: { look: [0, .05], lid: .5, browL: -.3, browR: -.3, mouth: { type: 'flat' } },
+  sigh: { look: [0, .3], lid: .58, ang: -.3, brow: -.15, mouth: { type: 'frown' } }, teach: { ang: .4, brow: -.15, look: [0, 0], mouth: { type: 'frown', w: .55 } },
 };
 function host2(h0) {
   const def = {}; for (const k in h0) if (h0[k] !== undefined) def[k] = h0[k];
@@ -352,7 +352,7 @@ function host2(h0) {
   if (mt === 'smile') strokeP(quadPts([fcx - mw * .8, my - s * .01], [fcx, my + s * .06], [fcx + mw * .8, my - s * .01], 14), LW, { boil: 0 });
   else if (mt === 'grin') strokeP(quadPts([fcx - mw * 1.1, my - s * .04], [fcx, my + s * .09], [fcx + mw * 1.1, my - s * .04], 14), LW, { boil: 0 });
   else if (mt === 'flat') strokeP([[fcx - mw * .5, my + s * .01], [fcx + mw * .6, my - s * .005]], LW, { boil: 0 });
-  else if (mt === 'frown') strokeP(quadPts([fcx - mw * .7, my + s * .04], [fcx, my - s * .04], [fcx + mw * .7, my + s * .04], 14), LW, { boil: 0 });
+  else if (mt === 'frown') { const k = mo.w || 1; strokeP(quadPts([fcx - mw * .7 * k, my + s * .04 * k], [fcx, my - s * .04 * k], [fcx + mw * .7 * k, my + s * .04 * k], 14), LW, { boil: 0 }); }
   else if (mt === 'grit') { shp(rrP(fcx - mw, my - s * .045, mw * 2, s * .09, s * .03), { fill: C.white, boil: 0 }); strokeP([[fcx - mw, my], [fcx + mw, my]], LWF, { boil: 0 }); }
   else if (mt === 'o') shp(ell(fcx, my + s * .02, s * .07, s * .09 * moo, 30), { fill: '#3A1620', boil: 0 });
   else { const hh = s * .16 * moo + s * .03, top = my - s * .04; mouthHost(fcx, top, mw * (1 + .2 * moo), hh); }
