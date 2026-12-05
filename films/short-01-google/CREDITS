@@ -1,0 +1,13 @@
+He Said Nah to Google. Twice. — YouTube Short #1 (1080×1920, 30 fps, 63.70 s) · asset sources & licences
+
+Narration   The user's own recording (vo_short_google.mp3, ElevenLabs voice "Liam"), used exactly as supplied: no inserts, no tail (the Short loops).
+Music       None.
+Sound FX    Synthesized in code (mix.py + the library's core/audio/sfx.py).
+Fonts       Permanent Marker (Font Diner) — Apache License 2.0 · Luckiest Guy (Astigmatic) — Apache License 2.0 ·
+            Patrick Hand (Patrick Wagesreiter) — SIL Open Font License 1.1. Files from github.com/google/fonts; licences in fonts/.
+Artwork     Every character, prop and background is drawn procedurally in code (engine.js, toon.js, film.js), in the user's
+            Unfair Doodle style (vertical variant). George, Larry, Sergey and the investor are invented cartoon people: no likeness of
+            any real person. No photos and no logos: "Google" and "Excite" are hand-lettered words in the style's fonts, ink or cream only;
+            the search boxes, monitors and icons are generic doodles.
+Code        The Unfair Doodle style's scene code (the user's own); techniques adapted from Lemo-Opuscar (MIT); rendering and audio tools from core/.
+Tools       headless Chromium; ffmpeg.
